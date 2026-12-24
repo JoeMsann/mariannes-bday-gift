@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>A snowy invitation for Marianne</title>
+  <style>
+    :root { --navy: #1d3557; --ice: #dff1ff; --rose: #e5637a; --paper: #fffdf8; }
+    * { box-sizing: border-box; margin: 0; }
+    [hidden] { display: none !important; }
+    body {
+      min-height: 100dvh; display: grid; place-items: center; padding: 24px; overflow: hidden auto;
+      font-family: "Trebuchet MS", ui-rounded, system-ui, sans-serif; color: var(--navy); text-align: center;
+      background: linear-gradient(#14264a, #4a78ad 60%, #bfe0f7);
+    }
+    .hills {
+      position: fixed; inset: auto -20% -70px; height: 170px; background: #fff; border-radius: 50% 50% 0 0;
+    }
+    .flake { position: fixed; top: -24px; color: #fff; pointer-events: none; animation: fall linear infinite; }
+    @keyframes fall { to { transform: translate(40px, 110dvh) rotate(360deg); } }
+    main { position: relative; z-index: 1; width: min(360px, 100%); }
+    button { font: inherit; cursor: pointer; border: 0; }
+
+    .envelope {
+      width: 100%; aspect-ratio: 3 / 2; position: relative; border-radius: 14px; background: var(--ice);
+      box-shadow: 0 18px 40px #0006; animation: bob 2.4s ease-in-out infinite;
+    }
+    .envelope::before {
+      content: ""; position: absolute; inset: 0 0 40% 0; background: #c3e2fb;
+      clip-path: polygon(0 0, 100% 0, 50% 100%); border-radius: 14px 14px 0 0;
+    }
+    .seal { position: absolute; top: 60%; left: 50%; translate: -50% -50%; font-size: 54px; }
+    @keyframes bob { 50% { transform: translateY(-10px); } }
+    .greeting { margin-bottom: 26px; color: #fff; font-size: 1.5rem; font-weight: bold; }
+    .hint { margin-top: 18px; color: #fff; font-size: 1.1rem; }
+
+    .card {
+      background: var(--paper); border-radius: 22px; padding: 30px 22px; box-shadow: 0 18px 40px #0006;
+      animation: rise .6s ease-out;
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(40px) scale(.9); } }
+    h1 { font-size: 1.7rem; margin: 8px 0 14px; }
+    p { line-height: 1.5; }
+    .when { font-size: 1.25rem; font-weight: bold; color: var(--rose); margin: 14px 0; }
+    .choices { display: flex; justify-content: center; gap: 14px; margin-top: 22px; }
+    #yes, #no { padding: 12px 28px; border-radius: 99px; font-size: 1.1rem; }
+    #yes { background: var(--rose); color: #fff; }
+    #no { background: var(--ice); color: var(--navy); transition: left .2s, top .2s; }
+    #no.loose {
+      position: fixed; z-index: 2; max-width: 230px; background: var(--navy); color: #fff; font-weight: bold;
+    }
+    .big { font-size: 3rem; }
+    .details { margin-top: 12px; }
+
+    #dancefloor { display: block; width: 100%; margin-top: 14px; overflow: visible; }
+    #mute { margin-top: 14px; padding: 10px 20px; border-radius: 99px; background: var(--ice); color: var(--navy); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flake { display: none; }
+      *, *::before { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="hills"></div>
+
+  <main>
+    <section id="closed">
+      <p class="greeting">Good afternoon, dear Marianne.<br>Your birthday awaits!</p>
+      <button class="envelope" id="envelope" aria-label="Open your invitation">
+        <span class="seal">❄️</span>
+      </button>
+      <p class="hint">Tap to open ✨</p>
+    </section>
+
+    <section class="card" id="invite" hidden>
+      <div class="big">📜</div>
+      <h1>Formal invitation!!!</h1>
+      <p>I, Joe, seeker of your hand, humbly invite you to a date, in remembrance of the day
+         this world brought you forth, on</p>
+      <p class="when">CHEWSDAY, 29th of December</p>
+      <p>I will be collecting your magnificence at <strong>noon</strong>.</p>
+      <p class="details"><strong>Dress code:</strong> warm and cozy, but the gods of winter shall decide the extent 🧣</p>
+      <p class="details"><strong>Destination:</strong> 'tis a secret, as the gods of storms shall decide our destination ⛈️</p>
+      <div class="choices">
+        <button id="yes">Yes</button>
+        <button id="no">No</button>
+      </div>
+    </section>
+
+    <section class="card" id="accepted" hidden>
+      <h1>Sensational!<br>Jolly good show!</h1>
+      <svg id="dancefloor" viewBox="0 0 330 170" role="img" aria-label="Three snowmen dancing"></svg>
+      <button id="mute">🔊 Sound on</button>
+    </section>
+  </main>
+
+  <script>
+    const FLAKE_COUNT = 45;
+    const EDGE_GAP = 16;
+
+    const byId = (id) => document.getElementById(id);
+    const random = (min, max) => min + Math.random() * (max - min);
+
+    function show(sectionId) {
+      for (const id of ["closed", "invite", "accepted"]) byId(id).hidden = id !== sectionId;
+    }
+
+    function addSnowflake() {
+      const flake = document.createElement("span");
+      flake.className = "flake";
+      flake.textContent = "❄";
+      flake.setAttribute("aria-hidden", "true");
+      flake.style.left = `${random(0, 100)}vw`;
+      flake.style.fontSize = `${random(8, 22)}px`;
+      flake.style.opacity = random(0.4, 1);
+      flake.style.animationDuration = `${random(6, 14)}s`;
+      flake.style.animationDelay = `${-random(0, 14)}s`;
+      document.body.append(flake);
+    }
+
+    function dodge(event) {
+      event.preventDefault();
+      const button = byId("no");
+      // Moved to <body> because the animated card would trap position: fixed.
+      document.body.append(button);
+      button.classList.add("loose");
+      button.textContent = "YOU THOUGHT YOU COULD SAY NO?!";
+      const { offsetWidth: width, offsetHeight: height } = button;
+      const yes = byId("yes").getBoundingClientRect();
+      let left, top;
+      do {
+        left = random(EDGE_GAP, innerWidth - width - EDGE_GAP);
+        top = random(EDGE_GAP, innerHeight - height - EDGE_GAP);
+      } while (left < yes.right && left + width > yes.left && top < yes.bottom && top + height > yes.top);
+      button.style.left = `${left}px`;
+      button.style.top = `${top}px`;
+    }
+
+    // ---------- Dance: one pose per beat, 16 beats per round ----------
+
+    const BPM = 104;
+    const BEATS_PER_ROUND = 16;
+    const SCARF_COLORS = ["#e5637a", "#3f8f6b", "#e0a030"];
+
+    // Arm points: [elbowX, elbowY, handX, handY]. X points away from the body.
+    const ARM = {
+      down: [36, -40, 42, -22],
+      out: [40, -58, 60, -60],
+      palmUp: [40, -54, 56, -76],
+      shoulder: [32, -34, -16, -56],
+      head: [44, -76, 17, -94],
+      hip: [46, -40, 24, -22],
+      behind: [48, -26, 30, -4],
+    };
+    const ARM_ORDER = ["out", "palmUp", "shoulder", "head", "hip", "behind"];
+    const WIGGLE_BEAT = 12;
+    const JUMP_BEAT = 15;
+
+    function armPose(beat, side) {
+      // First arm moves on even beats, second arm on odd beats.
+      const step = side === "first" ? Math.floor(beat / 2) : Math.floor((beat - 1) / 2);
+      if (step < 0) return ARM.down;
+      return ARM[ARM_ORDER[Math.min(step, ARM_ORDER.length - 1)]];
+    }
+
+    function createSnowman(index) {
+      const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      group.innerHTML = `
+        <g fill="#fff" stroke="#a9cbe6" stroke-width="2">
+          <circle r="33"/><circle cy="-46" r="25"/><circle cy="-84" r="19"/>
+        </g>
+        <g fill="#1d3557">
+          <circle cx="-6" cy="-88" r="2.4"/><circle cx="6" cy="-88" r="2.4"/>
+          <circle cy="-46" r="2.6"/><circle cy="-34" r="2.6"/>
+          <rect x="-19" y="-103" width="38" height="5" rx="2"/><rect x="-12" y="-122" width="24" height="21" rx="2"/>
+        </g>
+        <path d="M0-85 13-81 0-79Z" fill="#f08a35"/>
+        <path d="M-6-76Q0-70 6-76" fill="none" stroke="#1d3557" stroke-width="2" stroke-linecap="round"/>
+        <path d="M-18-68Q0-58 18-68M9-64V-46" fill="none" stroke="${SCARF_COLORS[index]}" stroke-width="7" stroke-linecap="round"/>
+        <g fill="none" stroke="#7a5236" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+          <path class="arm"/><path class="arm"/>
+        </g>`;
+      byId("dancefloor").append(group);
+      const [first, second] = group.querySelectorAll(".arm");
+      return {
+        group,
+        x: 60 + index * 105,
+        arms: [
+          { path: first, side: "first", sign: -1, points: [...ARM.down] },
+          { path: second, side: "second", sign: 1, points: [...ARM.down] },
+        ],
+      };
+    }
+
+    function drawSnowman({ group, x, arms }, time) {
+      const beat = time % BEATS_PER_ROUND;
+      const wiggling = beat >= WIGGLE_BEAT && beat < JUMP_BEAT;
+      const jump = beat >= JUMP_BEAT ? Math.sin((beat - JUMP_BEAT) * Math.PI) * 22 : 0;
+      const bounce = Math.abs(Math.sin(time * Math.PI)) * 4;
+      const tilt = Math.sin(time * Math.PI * (wiggling ? 2 : 1)) * (wiggling ? 11 : 3);
+      group.setAttribute("transform", `translate(${x} ${134 - jump - bounce}) rotate(${tilt})`);
+
+      for (const arm of arms) {
+        const target = armPose(Math.floor(beat), arm.side);
+        arm.points = arm.points.map((value, i) => value + (target[i] - value) * 0.25);
+        const [elbowX, elbowY, handX, handY] = arm.points;
+        const { sign } = arm;
+        arm.path.setAttribute("d", `M${sign * 21}-54L${sign * elbowX} ${elbowY}L${sign * handX} ${handY}`);
+      }
+    }
+
+    // ---------- Music: a small original party tune, no audio file ----------
+
+    const STEPS_PER_BEAT = 2;
+    const STEP_SECONDS = 60 / BPM / STEPS_PER_BEAT;
+    const LOOKAHEAD_SECONDS = 0.3;
+    const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am F C G
+    // 32 half-beat steps, MIDI notes, 0 = rest
+    const MELODY = [
+      76, 0, 72, 74, 0, 76, 0, 69,  77, 0, 76, 0, 72, 0, 69, 0,
+      79, 0, 76, 79, 0, 76, 72, 0,  74, 0, 71, 0, 74, 76, 74, 0,
+    ];
+
+    function playNote(audio, output, midi, start, length, type, volume) {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = type;
+      oscillator.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + length);
+      oscillator.connect(gain).connect(output);
+      oscillator.start(start);
+      oscillator.stop(start + length);
+    }
+
+    function playKick(audio, output, start) {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.frequency.setValueAtTime(140, start);
+      oscillator.frequency.exponentialRampToValueAtTime(45, start + 0.15);
+      gain.gain.setValueAtTime(0.6, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.2);
+      oscillator.connect(gain).connect(output);
+      oscillator.start(start);
+      oscillator.stop(start + 0.2);
+    }
+
+    function playClap(audio, output, noise, start) {
+      const source = audio.createBufferSource();
+      const filter = audio.createBiquadFilter();
+      const gain = audio.createGain();
+      source.buffer = noise;
+      filter.type = "bandpass";
+      filter.frequency.value = 1600;
+      gain.gain.setValueAtTime(0.5, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.13);
+      source.connect(filter).connect(gain).connect(output);
+      source.start(start);
+    }
+
+    function createNoise(audio) {
+      const buffer = audio.createBuffer(1, audio.sampleRate * 0.15, audio.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = random(-1, 1);
+      return buffer;
+    }
+
+    function playStep(audio, output, noise, step, start) {
+      const position = step % MELODY.length;
+      const chord = CHORDS[Math.floor(position / 8)];
+      const onBeat = position % 2 === 0;
+      if (onBeat) playKick(audio, output, start);
+      if (position % 4 === 2) playClap(audio, output, noise, start);
+      if (!onBeat) for (const midi of chord) playNote(audio, output, midi, start, 0.16, "triangle", 0.12);
+      if (position % 8 !== 7) playNote(audio, output, chord[0] - 12, start, 0.22, "triangle", 0.3);
+      if (MELODY[position]) playNote(audio, output, MELODY[position], start, 0.28, "square", 0.07);
+    }
+
+    function startMusic(audio) {
+      const volume = audio.createGain();
+      volume.gain.value = 0.7;
+      volume.connect(audio.createDynamicsCompressor()).connect(audio.destination);
+      const noise = createNoise(audio);
+      let nextStep = 0;
+      setInterval(() => {
+        while (nextStep * STEP_SECONDS < audio.currentTime + LOOKAHEAD_SECONDS) {
+          playStep(audio, volume, noise, nextStep, nextStep * STEP_SECONDS);
+          nextStep++;
+        }
+      }, 80);
+
+      byId("mute").addEventListener("click", () => {
+        const muted = volume.gain.value === 0;
+        volume.gain.value = muted ? 0.7 : 0;
+        byId("mute").textContent = muted ? "🔊 Sound on" : "🔇 Sound off";
+      });
+      document.addEventListener("visibilitychange", () => (document.hidden ? audio.suspend() : audio.resume()));
+    }
+
+    function startParty() {
+      const audio = new AudioContext(); // Must start inside a tap, or phones block sound.
+      audio.resume();
+      startMusic(audio);
+      const snowmen = SCARF_COLORS.map((_, index) => createSnowman(index));
+      const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      (function dance() {
+        const time = calm ? 0 : (audio.currentTime * BPM) / 60;
+        for (const snowman of snowmen) drawSnowman(snowman, time);
+        if (!calm) requestAnimationFrame(dance);
+      })();
+    }
+
+    byId("envelope").addEventListener("click", () => show("invite"));
+    byId("yes").addEventListener("click", () => {
+      byId("no").remove();
+      show("accepted");
+      startParty();
+    });
+    for (const type of ["pointerenter", "pointerdown", "click"]) {
+      byId("no").addEventListener(type, dodge);
+    }
+    for (let i = 0; i < FLAKE_COUNT; i++) addSnowflake();
+  </script>
+</body>
+</html>
